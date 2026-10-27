@@ -60,12 +60,11 @@ model Reversible_HP_vs_6 "Interchangeble model Airt-to-water and Water-to-water 
     t_def=t_def,
     t_lock=t_lock) annotation (Placement(transformation(extent={{-86,-8},{-66,12}})));
 
-  Compressor.CMP_reversible_vs_3 CMP_reversible(
+  Compressor.CMP_reversible_vs_4 CMP_reversible(
     CMP=CMP,
     CMP_type=CMP_type,
-    minF=minF,
-    CC_nom=CC_def,
-    Wel_nom=Wel_def) annotation (Placement(transformation(extent={{-50,-12},{-24,14}})));
+    minF=minF) annotation (Placement(transformation(extent={{-50,-12},{-24,14}})));
+
   Modelica.Fluid.Sensors.Temperature TsourceIn(redeclare package Medium = HE2_medium) annotation (Placement(transformation(extent={{0,-54},{20,-34}})));
   Modelica.Fluid.Sensors.Temperature TloadIn(redeclare package Medium = HE1_medium) annotation (Placement(transformation(extent={{-2,32},{18,52}})));
   Modelica.Fluid.Sensors.TemperatureTwoPort TsourceOut( redeclare package Medium = HE2_medium) annotation (Placement(transformation(extent={{72,-62},{92,-82}})));
@@ -99,11 +98,13 @@ model Reversible_HP_vs_6 "Interchangeble model Airt-to-water and Water-to-water 
       choice(redeclare package Medium = ExternalMedia.Media.CoolPropMedium (mediumName="R32", substanceNames={"R32"}) "R32"),
       choice(redeclare package Medium = ExternalMedia.Media.CoolPropMedium (mediumName="R410A", substanceNames={"R410A"}) "R410A")), Dialog(group="Refrigerant"));
   replaceable package HE1_medium = Modelica.Media.Interfaces.PartialMedium annotation (      choices(
-        choice(redeclare package HE1_medium = Buildings.Media.Air "Air"),
+    choice(redeclare package HE1_medium = Buildings.Media.Air "Air"),
+    choice(redeclare package HE1_medium = Buildings.Media.Water "Water"),
         choice(redeclare package HE1_medium = Buildings.Media.Antifreeze.PropyleneGlycolWater (property_T=293.15, X_a=0.3)
                                                                                                                       "Propylene glycol mixture")), Dialog(group="HE1"));
   replaceable package HE2_medium = Modelica.Media.Interfaces.PartialMedium annotation (      choices(
-        choice(redeclare package HE2_medium = Buildings.Media.Air "Air"),
+    choice(redeclare package HE2_medium = Buildings.Media.Air "Air"),
+    choice(redeclare package HE2_medium = Buildings.Media.Water "Water"),
         choice(redeclare package HE2_medium = Buildings.Media.Antifreeze.PropyleneGlycolWater (property_T=293.15, X_a=0.3)
                                                                                                                       "Propylene glycol mixture")), Dialog(group="HE2"));
 
@@ -176,8 +177,6 @@ model Reversible_HP_vs_6 "Interchangeble model Airt-to-water and Water-to-water 
   parameter Real p_def( unit = "bar") "evaporeating pressure at which defrost starts" annotation (Dialog(group = "Defrost",enable = secType == SecondaryType.AirWater));
   parameter Real t_def(unit="s") = 1200 "duration of the defrost phase" annotation (Dialog(group="Defrost",enable = secType == SecondaryType.AirWater));
   parameter Real t_lock(unit="s") = 600 "defrost forbidden for this time after start-up and after each defrost" annotation (Dialog(group="Defrost",enable = secType == SecondaryType.AirWater));
-  parameter Real CC_def(unit="W")  "defrost cooling capacity" annotation (Dialog(group="Defrost",enable = secType == SecondaryType.AirWater));
-  parameter Real Wel_def(unit="W")  "defrost electrical power" annotation (Dialog(group="Defrost",enable = secType == SecondaryType.AirWater));
 
   record box
     Modelica.Units.SI.Pressure Pcond "Total condensing pressure";

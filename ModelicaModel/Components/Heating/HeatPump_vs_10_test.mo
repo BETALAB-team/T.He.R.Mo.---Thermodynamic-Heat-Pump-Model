@@ -1,7 +1,7 @@
 within HeatPumpModel.Components.Heating;
 model HeatPump_vs_10_test
   "Deleted control on frrquency of compressors because the esperimental one is used for the model validation"
-  OldHeat.Ref_cycle_vs_8 ref_cycle_vs_8(
+  Old.OldHeat.Ref_cycle_vs_8 ref_cycle_vs_8(
     fileName=fileName,
     SH=SH,
     SBC=SBC,

@@ -24,11 +24,9 @@ model Evaporator
   parameter Real m_f_nom_heat(unit = "kg/s") "nominal heating mass flow rate" annotation (Dialog(group = "Common data"));
   parameter Real m_f_nom_cool(unit = "kg/s") "nominal cooling mass flow rate" annotation (Dialog(group = "Common data"));
   parameter Real K_UA "Optimization parameter" annotation (Dialog(group = "Common data"));
-  parameter Modelica.Units.SI.Time Tau_cost(displayUnit = "s") "Time constant"
-    annotation (Dialog(group = "Common data"));
-  parameter String UA_value = "Nominal value" "UA calculation method"
-    annotation (Dialog(group = "Common data"),
+  parameter String UA_value = "Nominal value" "UA calculation method" annotation (Dialog(group = "Common data"),
                 choices(choice = "Nominal value", choice = "Parametric correlation"));
+  parameter Real Tau_cost( unit ="s") "Time constant to apply to filter" annotation (Dialog(group = "Common data"));
 
   // ------------Air-to-water parameters----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -83,7 +81,7 @@ model Evaporator
     m_f_nom_heat = m_f_nom_heat,
     m_f_nom_cool = m_f_nom_cool,
     K_UA = K_UA,
-    Tau_cost_FC = Tau_cost,
+    Tau_cost = Tau_cost,
     UA_value_FC = UA_value,
     k_ice = k_ice) if secType == SecondaryType.AirWater "Ait-to-water";
 
@@ -94,14 +92,15 @@ model Evaporator
     V = V,
     UA_nom_heat = UA_nom_heat,
     UA_nom_cool = UA_nom_cool,
+    m_ref_nom_heat =m_ref_nom_heat,
+    m_ref_nom_cool = m_ref_nom_cool,
     m_f_nom_heat = m_f_nom_heat,
     m_f_nom_cool = m_f_nom_cool,
-    m_ref_nom_heat = m_ref_nom_heat,
-    m_ref_nom_cool = m_ref_nom_cool,
+    Tau_cost = Tau_cost,
     K_UA = K_UA,
-    Tau_cost_PHE = Tau_cost,
     UA_value_PHE = UA_value,
-    HE_data = HE_data) if secType == SecondaryType.WaterWater "Water-to-water";
+    HE_data = HE_data)
+      if secType == SecondaryType.WaterWater "Water-to-water";
 
   // =================EQUATION BLOCK===============================================================================================================================================================
 
@@ -128,8 +127,7 @@ equation
   connect(air.RefT, RefT);
   connect(wat.RefT_filter, RefT);
   connect(wat.Pow_secondary, Pow_secondary);
-
-  connect(air.Pow_secondary, Pow_secondary);     // richiede l'uscita Pow_secondary dentro FinCoil
+  connect(air.Pow_secondary, Pow_secondary);
 
   annotation (defaultComponentName = "eva",
     Icon(graphics = {

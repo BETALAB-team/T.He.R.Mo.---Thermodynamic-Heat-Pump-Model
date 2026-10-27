@@ -33,6 +33,7 @@ model FinCoil_EVA "Reversible finned coil model with defrost block - default blo
   parameter Real m_f_nom_cool( unit = "kg/s") "nominal mass flow rate cooling";
   parameter Real K_UA "Optimization parameter";
   parameter Real k_ice "Scaling factor for ice mass formation";
+  parameter Real Tau_cost( unit = "s") "Time constant for filter";
 
   // ------------Define blocks-------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -43,10 +44,6 @@ model FinCoil_EVA "Reversible finned coil model with defrost block - default blo
   Buildings.Fluid.Sensors.Temperature SensEF(redeclare package Medium = Medium, warnAboutOnePortConnection=false) annotation (Placement(transformation(extent={{-78,-18},{-62,-6}})));
   Buildings.Fluid.Sensors.Temperature SensExF(redeclare package Medium = Medium, warnAboutOnePortConnection=false) annotation (Placement(transformation(extent={{28,32},{40,44}})));
   Modelica.Units.SI.SpecificHeatCapacity cp=Medium.specificHeatCapacityCp(sta_default) "Density, used to compute fluid volume";
-  Modelica.Blocks.Continuous.FirstOrder firstOrder(
-    T(displayUnit="min") = Tau_cost_FC,
-    initType=Modelica.Blocks.Types.Init.SteadyState,
-    y_start=Medium.T_default) annotation (Placement(transformation(extent={{-60,60},{-40,80}})));
 
   Modelica.Blocks.Sources.RealExpression TrefValue(y=T_ref) annotation (Placement(transformation(extent={{-96,60},{-76,80}})));
   Modelica.Blocks.Sources.RealExpression HeatFlowValue(y=HeatFlow) annotation (Placement(transformation(
@@ -57,14 +54,14 @@ model FinCoil_EVA "Reversible finned coil model with defrost block - default blo
         extent={{-10.5,-12.5},{10.5,12.5}},
         rotation=-90,
         origin={57.5,-67.5})));
-  Buildings.Fluid.Sensors.SpecificEnthalpy senSpeEnt(redeclare package Medium = Buildings.Media.Air "Moist air", warnAboutOnePortConnection=false)
+  Buildings.Fluid.Sensors.SpecificEnthalpy senSpeEnt(redeclare package Medium = Medium "Moist air", warnAboutOnePortConnection=false)
     annotation (Placement(transformation(extent={{-74,8},{-62,18}})));
   Modelica.Blocks.Sources.RealExpression UA_tot(y=UA_ice)
                                                       "Assumed total UA aproximatly equal to UA of air (dominat thermal resistance)" annotation (Placement(transformation(extent={{12,-50},{26,-36}})));
-  Buildings.Fluid.Sensors.MassFraction Xin(redeclare package Medium = Buildings.Media.Air "Moist air") annotation (Placement(transformation(extent={{-84,18},{-74,28}})));
-  Buildings.Fluid.Sensors.MassFraction Xout(redeclare package Medium = Buildings.Media.Air "Moist air") annotation (Placement(transformation(extent={{14,4},{26,16}})));
+  Buildings.Fluid.Sensors.MassFraction Xin(redeclare package Medium = Medium "Moist air") annotation (Placement(transformation(extent={{-84,18},{-74,28}})));
+  Buildings.Fluid.Sensors.MassFraction Xout(redeclare package Medium = Medium "Moist air") annotation (Placement(transformation(extent={{14,4},{26,16}})));
 
-  Buildings.Fluid.Sensors.SpecificEnthalpy senSpeEntOut(redeclare package Medium = Buildings.Media.Air "Moist air", warnAboutOnePortConnection=false)
+  Buildings.Fluid.Sensors.SpecificEnthalpy senSpeEntOut(redeclare package Medium = Medium "Moist air", warnAboutOnePortConnection=false)
     annotation (Placement(transformation(extent={{72,16},{84,26}})));
 
   // ------------Define blocks input and output----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -88,7 +85,7 @@ model FinCoil_EVA "Reversible finned coil model with defrost block - default blo
    Modelica.Blocks.Math.Add add annotation (Placement(transformation(extent={{58,-22},{70,-10}})));
    Modelica.Blocks.Math.Gain gain(k=0.5) annotation (Placement(transformation(extent={{76,-18},{82,-12}})));
    Modelica.Blocks.Interfaces.BooleanInput DefInput annotation (Placement(transformation(extent={{-116,32},{-100,48}}), iconTransformation(extent={{-116,32},{-100,48}})));
-   Modelica.Blocks.Interfaces.RealOutput Pow_secondary(unit="W") =  port_a.m_flow*(senSpeEntOut.h_out - senSpeEnt.h_out) "Medium temperature" annotation (Placement(transformation(
+   Modelica.Blocks.Interfaces.RealOutput Q_secondary(unit="W")=port_a.m_flow*(senSpeEntOut.h_out - senSpeEnt.h_out) "Medium temperature" annotation (Placement(transformation(
         extent={{-10,-10},{10,10}},
         rotation=0,
         origin={110,84}), iconTransformation(
@@ -98,6 +95,10 @@ model FinCoil_EVA "Reversible finned coil model with defrost block - default blo
 
   // =================EQUATION BLOCK===============================================================================================================================================================
 
+  Modelica.Blocks.Continuous.FirstOrder firstOrder(
+    T(displayUnit="min") = Tau_cost,
+    initType=Modelica.Blocks.Types.Init.InitialOutput,
+    y_start=Medium.T_default) annotation (Placement(transformation(extent={{-48,62},{-28,82}})));
 equation
 
   // ------------Mass flow calculation-------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -109,14 +110,14 @@ equation
   if HP_operative_status ==1 then
       UA_nom = UA_nom_heat;
       HeatFlow = -HE_input;
-      h_sat = Buildings.Utilities.Math.Functions.smoothMin(senSpeEnt.h_out + HeatFlow /(efficiency*m_flow_safe),senSpeEnt.h_out,1e-5);
+      h_sat = Buildings.Utilities.Math.Functions.smoothMin(senSpeEnt.h_out -HE_input /(efficiency*m_flow_safe),senSpeEnt.h_out,1e-5);
       T_ref_trial =  -4.107546730803439e-08 * (h_sat/1000)^4 + 2.1895273437089793e-05 * (h_sat/1000)^3  -0.004834360421358121 * (h_sat/1000)^2 + 0.6631988148446378 * h_sat/1000 -5.829992392788608;
       T_ref =Buildings.Utilities.Math.Functions.smoothMin(T_ref_trial + 273.15,SensExF.T,1E-4);
 
   else
       UA_nom = UA_nom_cool;
       HeatFlow =  HE_input;
-      h_sat = Buildings.Utilities.Math.Functions.smoothMax(senSpeEnt.h_out - HeatFlow/(efficiency*m_flow_safe),senSpeEnt.h_out,1e-5);
+    h_sat = Buildings.Utilities.Math.Functions.smoothMax(senSpeEnt.h_out + HeatFlow/(efficiency*m_flow_safe),senSpeEnt.h_out,1e-5);
       T_ref_trial = -4.107546730803439e-08 * (h_sat/1000)^4 + 2.1895273437089793e-05 * (h_sat/1000)^3  -0.004834360421358121 * (h_sat/1000)^2 + 0.6631988148446378 * h_sat/1000 -5.829992392788608;
       T_ref =Buildings.Utilities.Math.Functions.smoothMax(T_ref_trial + 273.15,SensExF.T,1E-4);
 
@@ -147,8 +148,6 @@ equation
                                                                                                        color={0,127,255}));
   connect(SensExF.port, vol.ports[3]) annotation (Line(points={{34,32},{34,0},{1,0}}, color={0,127,255}));
   connect(preHeaFlo.port, vol.heatPort) annotation (Line(points={{-32,-14},{-32,-10},{-9,-10}},                     color={191,0,0}));
-  connect(firstOrder.y, RefT) annotation (Line(points={{-39,70},{-36,70},{-36,98},{-108,98}}, color={0,0,127}));
-  connect(TrefValue.y, firstOrder.u) annotation (Line(points={{-75,70},{-62,70}}, color={0,0,127}));
   connect(HeatFlowValue.y, preHeaFlo.Q_flow) annotation (Line(points={{-32,-39},{-32,-34}}, color={0,0,127}));
   connect(senSpeEnt.port, preDro.port_a) annotation (Line(points={{-68,8},{-66,8},{-66,0},{-60,0}},                                                       color={0,127,255}));
   connect(Xin.port, preDro.port_a) annotation (Line(points={{-79,18},{-79,0},{-60,0}},          color={0,127,255}));
@@ -161,11 +160,13 @@ equation
   connect(Xout.X, add.u2) annotation (Line(points={{26.6,10},{38,10},{38,-20},{56,-20},{56,-19.6},{56.8,-19.6}}, color={0,0,127}));
   connect(UA_tot.y, defrost_vs_1.Gc1) annotation (Line(points={{26.7,-43},{50.125,-43},{50.125,-56.055}}, color={0,0,127}));
   connect(gain.y, defrost_vs_1.XInf1) annotation (Line(points={{82.3,-15},{84,-15},{84,-44},{54.875,-44},{54.875,-56.055}}, color={0,0,127}));
-  connect(firstOrder.y, defrost_vs_1.Tref) annotation (Line(points={{-39,70},{90,70},{90,-46},{57.625,-46},{57.625,-56.055}}, color={0,0,127}));
   connect(SensEF.T, defrost_vs_1.Tair) annotation (Line(points={{-64.4,-12},{-64.4,-86},{76,-86},{76,-50},{61.375,-50},{61.375,-56.055}}, color={0,0,127}));
   connect(HE_input, defrost_vs_1.HeatFlow) annotation (Line(points={{-35,-111},{-35,-84},{74,-84},{74,-52},{64.75,-52},{64.75,-56.16}}, color={0,0,127}));
   connect(defrost_vs_1.mWat_true, vol.mWat_flow) annotation (Line(points={{52,-79.05},{-14,-79.05},{-14,-18},{-11,-18}}, color={0,0,127}));
   connect(DefInput, defrost_vs_1.Defrost) annotation (Line(points={{-108,40},{22,40},{22,20},{32,20},{32,-61.2},{43.75,-61.2}}, color={255,0,255}));
+  connect(TrefValue.y, firstOrder.u) annotation (Line(points={{-75,70},{-58,70},{-58,72},{-50,72}}, color={0,0,127}));
+  connect(firstOrder.y, RefT) annotation (Line(points={{-27,72},{-18,72},{-18,98},{-108,98}}, color={0,0,127}));
+  connect(firstOrder.y, defrost_vs_1.Tref) annotation (Line(points={{-27,72},{46,72},{46,-4},{86,-4},{86,-46},{57.625,-46},{57.625,-56.055}}, color={0,0,127}));
   annotation (defaultComponentName="evaCon", Documentation(info="<html>
 <p>
 Model for a constant temperature evaporator or condenser based on a &epsilon;-NTU

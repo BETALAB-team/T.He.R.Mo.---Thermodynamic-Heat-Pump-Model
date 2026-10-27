@@ -136,7 +136,7 @@ equation
 
   T1_vs = Teva "temperature at the evaporator inlet";
   if  HP_operatve_status == 1 then
-    Teva = T_ref_2;
+    Teva = Buildings.Utilities.Math.Functions.smoothMin(T_ref_2,T_ref_1 - 5, 1e-5);
     T1 = Buildings.Utilities.Math.Functions.smoothMax(
       T1_vs + 1e-4,
       Buildings.Utilities.Math.Functions.smoothMin(
@@ -145,7 +145,7 @@ equation
         1e-5),
       1e-5) "suction temperature";
   else
-    Teva = T_ref_1;
+    Teva = Buildings.Utilities.Math.Functions.smoothMin(T_ref_1,T_ref_2 -5, 1e-5);
     T1 = Buildings.Utilities.Math.Functions.smoothMax(
     T1_vs + 1e-4,
     Buildings.Utilities.Math.Functions.smoothMin(

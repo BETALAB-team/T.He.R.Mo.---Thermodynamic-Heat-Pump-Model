@@ -1,7 +1,6 @@
 within HeatPumpModel.Experiments.Old;
 model OnOff_test
-  Components.OldHeat.OnOff onOff
-    annotation (Placement(transformation(extent={{-16,-12},{6,12}})));
+  Components.Old.OldHeat.OnOff onOff annotation (Placement(transformation(extent={{-16,-12},{6,12}})));
   Modelica.Blocks.Sources.RealExpression realExpression(y=-200)
     annotation (Placement(transformation(extent={{-76,-10},{-56,10}})));
 equation

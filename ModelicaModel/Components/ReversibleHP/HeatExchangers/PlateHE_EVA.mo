@@ -39,6 +39,7 @@ model PlateHE_EVA "Plate HE - default block is evaporator"
   parameter Modelica.Units.SI.Time Tau_cost_PHE(displayUnit="min") = 900 "Time Constant of Condenser";
   parameter Modelica.Units.SI.Volume V "Volume";
   parameter Real K_UA "Optimization parameter";
+  parameter Real Tau_cost( unit = "s") "Time constant for filter";
 
   // ------------Define blocks-------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -49,10 +50,6 @@ model PlateHE_EVA "Plate HE - default block is evaporator"
   Buildings.Fluid.Sensors.Temperature SensEF(redeclare package Medium = Medium, warnAboutOnePortConnection=false) annotation (Placement(transformation(extent={{-74,22},{-54,42}})));
   Buildings.Fluid.Sensors.Temperature SensExF(redeclare package Medium = Medium, warnAboutOnePortConnection=false) annotation (Placement(transformation(extent={{28,20},{48,40}})));
   Modelica.Units.SI.SpecificHeatCapacity cp=Medium.specificHeatCapacityCp(sta_default) "Density, used to compute fluid volume";
-  Modelica.Blocks.Continuous.FirstOrder firstOrder(
-    T(displayUnit="min") = Tau_cost_PHE,
-    initType=Modelica.Blocks.Types.Init.SteadyState,
-    y_start=Medium.T_default) annotation (Placement(transformation(extent={{-76,-82},{-56,-62}})));
   Modelica.Blocks.Routing.DeMultiplex2 deMultiplex2 annotation (Placement(transformation(
         extent={{-6,-6},{6,6}},
         rotation=90,
@@ -85,12 +82,16 @@ model PlateHE_EVA "Plate HE - default block is evaporator"
 
   // =================EQUATION BLOCK===============================================================================================================================================================
 
+  Modelica.Blocks.Continuous.FirstOrder firstOrder(
+    T(displayUnit="min") = Tau_cost,
+    initType=Modelica.Blocks.Types.Init.InitialOutput,
+    y_start=Medium.T_default) annotation (Placement(transformation(extent={{-72,-82},{-52,-62}})));
 equation
 
   // ------------Relative mass flow calculation----------------------------------------------------------------------------------------------------------------------------------------------------
 
   m_ref = deMultiplex2.y2[1];
-  m_flow_safe = Buildings.Utilities.Math.Functions.smoothMax(abs(port_a.m_flow), 1e-4, 1e-5);
+  m_flow_safe = Buildings.Utilities.Math.Functions.smoothMax(abs(port_a.m_flow), 1e-4, 1e-3);
   if HP_operative_status ==1 then
     m_flow_rel = m_flow_safe/m_f_nom_heat;
     m_ref_rel = m_ref/m_ref_nom_heat;
@@ -119,26 +120,26 @@ equation
   if HP_operative_status ==1 then
       UA_nom = UA_nom_heat;
       HeatFlow = -deMultiplex2.y1[1];
-      T_ref = Buildings.Utilities.Math.Functions.smoothMax(SensEF.T - deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,1e-5);
+      T_ref = Buildings.Utilities.Math.Functions.smoothMin(SensEF.T - deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,0.1);
   else
       UA_nom = UA_nom_cool;
       HeatFlow = +deMultiplex2.y1[1];
-      T_ref = Buildings.Utilities.Math.Functions.smoothMin(SensEF.T +deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,1E-5);
+      T_ref = Buildings.Utilities.Math.Functions.smoothMax(SensEF.T +deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,0.1);
   end if;
 
   efficiency = Buildings.Utilities.Math.Functions.smoothMax(
     1 - Modelica.Constants.e^(-NTU),
     1e-4,
-    1e-5);
+    1e-3);
   Pow_sec = port_a.m_flow*cp*(SensExF.T - SensEF.T);
 
   connect(port_a, SensEF.port) annotation (Line(points={{-100,0},{-64,0},{-64,22}}, color={0,127,255}));
   connect(SensExF.port, vol.ports[3]) annotation (Line(points={{38,20},{38,0},{1,0}}, color={0,127,255}));
-  connect(firstOrder.y, RefT_filter) annotation (Line(points={{-55,-72},{-42,-72},{-42,-40},{-110,-40}}, color={0,0,127}));
   connect(preHeaFlo.port, vol.heatPort) annotation (Line(points={{-22,-32},{-22,-10},{-9,-10}}, color={191,0,0}));
   connect(HE_input, deMultiplex2.u) annotation (Line(points={{0,-112},{0,-100},{18,-100},{18,-91.2}}, color={0,0,127}));
-  connect(TrefValue.y, firstOrder.u) annotation (Line(points={{-85,-72},{-78,-72}}, color={0,0,127}));
   connect(preHeaFlo.Q_flow, HeatFlowValue.y) annotation (Line(points={{-22,-52},{-22,-61}}, color={0,0,127}));
+  connect(TrefValue.y, firstOrder.u) annotation (Line(points={{-85,-72},{-74,-72}}, color={0,0,127}));
+  connect(firstOrder.y, RefT_filter) annotation (Line(points={{-51,-72},{-44,-72},{-44,-40},{-110,-40}}, color={0,0,127}));
   annotation (defaultComponentName="evaCon", Documentation(info="<html>
 <p>
 Model for a constant temperature evaporator or condenser based on a &epsilon;-NTU

@@ -5,7 +5,7 @@ model Control_vs_5 "Control System for reversible components"
   Modelica.Blocks.Interfaces.RealInput Tmeas annotation (Placement(transformation(extent={{-116,-8},{-100,8}}), iconTransformation(extent={{-116,-8},{-100,8}})));
   Buildings.Controls.Continuous.LimPID conPID_Heat(
     u_s=Tset,
-    controllerType=Modelica.Blocks.Types.SimpleController.PID,
+    controllerType=controllerType_heat,
     k=k_heat,
     Ti=Ti_heat,
     Td=Td_heating,
@@ -56,6 +56,9 @@ model Control_vs_5 "Control System for reversible components"
   //Boolean c_p = (4 + 2*sin(2*Modelica.Constants.pi*time/3000)) < 3 "TEST: artificial pressure condition";
   Boolean c_lock = (time >= t_lock) and (time >= pre(t_start) + t_def + t_lock) "lock after start-up and after each defrost";
   Boolean startCond = c_mode and c_p and c_lock "all three start conditions together";
+  //parameter Tsample (unit = "s") "Time step at which evalutate defrost";
+ // parameter Boolean use_defrost "Activate defrost only for Air-to-Water units";
+
  // =================EQUATION BLOCK===============================================================================================================================================================
 
 equation
@@ -93,8 +96,8 @@ equation
 
   //Change compressor frequency when defrosting
   if defrost then
-    //CMP_f = f_nominal;
-    CMP_f = 0;
+    CMP_f = f_nominal;
+    //CMP_f = 0;
   else
     CMP_f = switch.y;
   end if;
@@ -102,9 +105,11 @@ equation
   defrost = time < t_start + t_def;
   DefOutput = defrost;
 
-  when sample(0, 10) then
-    t_start = if startCond then time else pre(t_start);
-  end when;
+    when sample(0, 300) then
+      t_start = if startCond then time else pre(t_start);
+    end when;
+
+
 
   connect(Tmeas, conPID_Heat.u_m) annotation (Line(points={{-108,0},{-14,0},{-14,12}}, color={0,0,127}));
   connect(hysteresis.y, booleanToInteger.u) annotation (Line(points={{61,58},{74.4,58}}, color={255,0,255}));

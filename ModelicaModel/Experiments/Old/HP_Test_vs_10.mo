@@ -1,16 +1,14 @@
 within HeatPumpModel.Experiments.Old;
 model HP_Test_vs_10 "Test with HP vs 8"
-  Components.OldHeat.HeatPump_vs_8 heatPump_vs_8(
-    redeclare package Medium = ExternalMedia.Media.CoolPropMedium (mediumName=
-            "R410A", substanceNames={"R410A"}) "R410A",
+  Components.Old.OldHeat.HeatPump_vs_8 heatPump_vs_8(
+    redeclare package Medium = ExternalMedia.Media.CoolPropMedium (mediumName="R410A", substanceNames={"R410A"}) "R410A",
     redeclare package cond_medium = Modelica.Media.Water.StandardWaterOnePhase,
     m_flow_cond_nominal=0.25,
     dp__cond_nominal=0,
     redeclare package eva_medium = Buildings.Media.Air,
     m_flow_eva_nominal=0.5,
     dp__eva_nominal=0,
-    fileName=
-        "C:/Users/benafra10167/Desktop/CMP_polynomial/Variable_Speed_Copeland/XHV0181P-9E9-ED3015A polynomials.xlsx",
+    fileName="C:/Users/benafra10167/Desktop/CMP_polynomial/Variable_Speed_Copeland/XHV0181P-9E9-ED3015A polynomials.xlsx",
     SH=5,
     SBC=3,
     F=1,
@@ -23,9 +21,7 @@ model HP_Test_vs_10 "Test with HP vs 8"
     yMin=0,
     UA_eva=500,
     f_nominal=120,
-    fileName_cond="C:/Users/benafra10167/Desktop/HE_polynomial/B10T.xlsx")
-    "Variable speed HP with PID and refrigerant cycle"
-    annotation (Placement(transformation(extent={{8,-28},{66,24}})));
+    fileName_cond="C:/Users/benafra10167/Desktop/HE_polynomial/B10T.xlsx") "Variable speed HP with PID and refrigerant cycle" annotation (Placement(transformation(extent={{8,-28},{66,24}})));
   Modelica.Fluid.Sources.MassFlowSource_T Source(
     redeclare package Medium = Buildings.Media.Air,
     use_m_flow_in=false,

@@ -1,7 +1,7 @@
 within HeatPumpModel.Components.Heating;
 model HeatPump_vs_10
   "Added filter on condenser and evaporation refrigerant temperature"
-  OldHeat.Ref_cycle_vs_8 ref_cycle_vs_8(
+  Old.OldHeat.Ref_cycle_vs_8 ref_cycle_vs_8(
     fileName=fileName,
     SH=SH,
     SBC=SBC,

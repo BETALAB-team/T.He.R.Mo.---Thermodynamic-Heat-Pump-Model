@@ -52,7 +52,7 @@ model PlateHE_vs_2 "Removed ExternalData, just use of records"
   Modelica.Units.SI.SpecificHeatCapacity cp=Medium.specificHeatCapacityCp(sta_default) "Density, used to compute fluid volume";
   Modelica.Blocks.Continuous.FirstOrder firstOrder(
     T(displayUnit="min") = Tau_cost_PHE,
-    initType=Modelica.Blocks.Types.Init.SteadyState,
+    initType=Modelica.Blocks.Types.Init.InitialOutput,
     y_start=Medium.T_default) annotation (Placement(transformation(extent={{-76,-82},{-56,-62}})));
   Modelica.Blocks.Routing.DeMultiplex2 deMultiplex2 annotation (Placement(transformation(
         extent={{-6,-6},{6,6}},
@@ -91,7 +91,7 @@ equation
   // ------------Relative mass flow calculation----------------------------------------------------------------------------------------------------------------------------------------------------
 
   m_ref = deMultiplex2.y2[1];
-  m_flow_safe = Buildings.Utilities.Math.Functions.smoothMax(abs(port_a.m_flow), 1e-4, 1e-5);
+  m_flow_safe = Buildings.Utilities.Math.Functions.smoothMax(abs(port_a.m_flow), 1e-4, 1e-3);
   if HP_operative_status ==1 then
     m_flow_rel = m_flow_safe/m_f_nom_heat;
     m_ref_rel = m_ref/m_ref_nom_heat;
@@ -120,17 +120,17 @@ equation
   if HP_operative_status ==1 then
       UA_nom = UA_nom_heat;
       HeatFlow = deMultiplex2.y1[1];
-      T_ref = Buildings.Utilities.Math.Functions.smoothMax(SensEF.T + deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,1e-5);
+      T_ref = Buildings.Utilities.Math.Functions.smoothMax(SensEF.T + deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,0.1);
   else
       UA_nom = UA_nom_cool;
       HeatFlow = -deMultiplex2.y1[1];
-      T_ref = Buildings.Utilities.Math.Functions.smoothMin(SensEF.T -deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,1E-5);
+      T_ref = Buildings.Utilities.Math.Functions.smoothMin(SensEF.T -deMultiplex2.y1[1]/(efficiency*m_flow_safe*cp),SensExF.T,0.1);
   end if;
 
   efficiency = Buildings.Utilities.Math.Functions.smoothMax(
     1 - Modelica.Constants.e^(-NTU),
     1e-4,
-    1e-5);
+    1e-3);
   Pow_sec = port_a.m_flow*cp*(SensExF.T - SensEF.T);
 
   connect(port_a, SensEF.port) annotation (Line(points={{-100,0},{-64,0},{-64,22}}, color={0,127,255}));

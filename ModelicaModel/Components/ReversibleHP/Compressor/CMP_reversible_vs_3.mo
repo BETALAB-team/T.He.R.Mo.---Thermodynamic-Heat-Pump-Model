@@ -116,12 +116,14 @@ public
 
  //------------------Temperature calculation -----------------------------------------------------------------------------------------------------------------------------------------------------
   Modelica.Blocks.Interfaces.BooleanInput defrost annotation (Placement(transformation(extent={{-128,-74},{-100,-46}}), iconTransformation(extent={{-128,-74},{-100,-46}})));
+
 equation
+
   if HP_operative_status == 1 then
-     Tcond_c = Tref_1 - 273.15;
+    Tcond_c = Buildings.Utilities.Math.Functions.smoothMax(Tref_1 - 273.15,Tref_2 - 273.15 + 5,1e-5);
      Teva_c = Tref_2 - 273.15;
   else
-    Tcond_c = Tref_2 - 273.15;
+    Tcond_c = Buildings.Utilities.Math.Functions.smoothMax(Tref_2 - 273.15,Tref_1 - 273.15 +5, 1e-5);
     Teva_c = Tref_1 - 273.15;
   end if;
 
